@@ -337,7 +337,7 @@ Each stream has its own receiver and sender. Closing or resetting a stream does 
 
 `WebTransportStreamReceiveCallable` takes no arguments and returns one event from `WebTransportStreamReceiveEvents`. `WebTransportStreamSendCallable` accepts one event from `WebTransportStreamSendEvents` and returns `None`.
 
-The receiver follows the lifecycle rules of the session `receive` callable, and the sender follows the lifecycle rules of the session `send` callable. Receivers must deliver available events when called before the session is accepted. Calling a sender before acceptance must raise an error. After client disconnect, calling a sender must raise an exception; an `OSError` subclass is recommended. Applications should catch these exceptions, and servers should not log them as errors. For how to determine when a stream is considered closed, and what happens if its sender is called after closure, see [When a WebTransport stream is closed](#when-a-webtransport-stream-is-closed).
+The receiver follows the lifecycle rules of the session `receive` callable, and the sender follows the lifecycle rules of the session `send` callable. Receivers must deliver available events when called before the session is accepted. Calling a sender before acceptance must raise an error. After client disconnect, calling a sender must raise an exception; an `OSError` subclass is recommended. Applications should catch these exceptions, and servers should not log them as errors. See [Handling stream errors](#handling-stream-errors) for guidance on keeping stream errors from ending the session.
 
 ## Callable layout
 
@@ -576,7 +576,9 @@ On a bidirectional stream, the receiving and sending directions close independen
 
 After a direction closes, its callable must reject further data events for that direction. It may continue handling its other allowed events while the opposite direction is open. Passing or returning another data event after that direction has ended is an error.
 
-The stream is considered closed when both directions are closed. The server may then remove the stream `receive` and `send` callables. If stream `send` is called after the stream is closed, raising an `OSError` subclass is recommended but not required. The server should catch this error and should not log it as an error if raised.
+The stream is considered closed when both directions are closed. The server may then remove the stream `receive` and `send` callables. If stream `send` is called after the stream is closed, raising an `OSError` subclass is recommended but not required. The server should catch this error and should not log it as an error if raised. Applications should handle it under [Handling stream errors](#handling-stream-errors).
+
+### Handling stream errors
 
 Errors raised by a stream receiver or sender are specific to that stream. Stream handlers run within the task used for the `RCPApplication` session, so an unhandled stream error can propagate to the application task. A server may mistake it for a session-level error and end the task, which can close the entire WebTransport session. Applications should catch stream operation errors at the stream handler boundary and handle them without letting them escape into the session task.
 
