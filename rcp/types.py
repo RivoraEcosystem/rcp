@@ -5,8 +5,6 @@ from enum import StrEnum
 class ScopeType(StrEnum):
     HTTP = "http"
     LIFESPAN = "lifespan"
-
-    # Reserved for future RCP versions
     WEBTRANSPORT = "webtransport"
 
 

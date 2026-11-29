@@ -1069,7 +1069,7 @@ Each stream has its own receiver and sender. Closing or resetting a stream does 
 
 `WebTransportStreamReceiveCallable` takes no arguments and returns one event from `WebTransportStreamReceiveEvents`. `WebTransportStreamSendCallable` accepts one event from `WebTransportStreamSendEvents` and returns `None`.
 
-The receiver follows the lifecycle rules of the session `receive` callable, and the sender follows the lifecycle rules of the session `send` callable. Receivers must deliver available events when called before the session is accepted. Calling a sender before acceptance must raise an error. After client disconnect, calling a sender must raise an exception; an `OSError` subclass is recommended. Applications should catch these exceptions, and servers should not log them as errors.
+The receiver follows the lifecycle rules of the session `receive` callable, and the sender follows the lifecycle rules of the session `send` callable. Receivers must deliver available events when called before the session is accepted. Calling a sender before acceptance must raise an error. Stream direction lifecycle is described below. For how to determine when a stream is considered closed, and what happens if its sender is called after closure, see [When a WebTransport stream is closed](#when-a-webtransport-stream-is-closed).
 
 ## Callable layout
 
@@ -1217,11 +1217,17 @@ Applications may include `error_code` in `webtransport.stream.close` and `webtra
 
 ## Events allowed for each stream direction
 
-For a **client-initiated unidirectional stream**, the receiver may return `webtransport.data.received` and `webtransport.stream.disconnect`. It must not return `webtransport.stream.sending_stopped`, because the application has no sending direction on this stream. The sender accepts `webtransport.stream.close` and `webtransport.stream.stop_receive`. Both events close the only available direction of this unidirectional stream and are equivalent for it.
-
-For a **server-initiated unidirectional stream**, the receiver may return `webtransport.stream.disconnect` and `webtransport.stream.sending_stopped`. Both events indicate that the server-to-client sending direction has closed. The sender accepts `webtransport.data.send` and `webtransport.stream.close`; it must not accept `webtransport.stream.stop_receive`, because this stream has no server-side receiving direction.
-
-For a **bidirectional stream**, the receiver may return all three receive events: `webtransport.data.received`, `webtransport.stream.disconnect`, and `webtransport.stream.sending_stopped`. The sender accepts all three send events: `webtransport.data.send`, `webtransport.stream.close`, and `webtransport.stream.stop_receive`.
+* **Client-initiated unidirectional stream:**
+  * Stream `receive` may return `webtransport.data.received` and `webtransport.stream.disconnect`.
+  * Stream `receive` must not return `webtransport.stream.sending_stopped`, because there is no sending direction on this stream.
+  * Stream `send` accepts `webtransport.stream.close` and `webtransport.stream.stop_receive`. Both events close the only available direction of this unidirectional stream and are equivalent for it.
+* **Server-initiated unidirectional stream:**
+  * Stream `receive` may return `webtransport.stream.disconnect` and `webtransport.stream.sending_stopped`. Both events indicate that the server-to-client sending direction has closed.
+  * Stream `send` accepts `webtransport.data.send` and `webtransport.stream.close`.
+  * Stream `send` must not accept `webtransport.stream.stop_receive`, because this stream has no server-side receiving direction.
+* **Bidirectional stream:**
+  * Stream `receive` may return `webtransport.data.received`, `webtransport.stream.disconnect`, and `webtransport.stream.sending_stopped`.
+  * Stream `send` accepts `webtransport.data.send`, `webtransport.stream.close`, and `webtransport.stream.stop_receive`.
 
 ## Client-Initiated Streams
 
@@ -1275,7 +1281,33 @@ The returned receiver and sender accept the full three-event receive and send se
 
 ## Stream and session lifecycle
 
-Stream receivers and senders share the lifecycle rules of the session `receive` and `send` callables, respectively. A receiver must deliver available stream events when called before the session is accepted. A sender called before acceptance must raise an error. After client disconnect, calling a sender must raise an `OSError` or subclass. The application should catch this exception, and the server should not log it as an error. A stream ending or resetting closes that stream's callables without affecting other streams or the session. Closing or disconnecting the session closes all of its streams.
+Stream receivers and senders share the lifecycle rules of the session `receive` and `send` callables, respectively. A receiver must deliver available stream events when called before the session is accepted. A sender called before acceptance must raise an error. After client disconnect, calling a sender must raise an error. A stream ending or resetting closes that stream's callables without affecting other streams or the session. Closing or disconnecting the session closes all of its streams.
+
+### When a WebTransport stream is closed
+
+For a unidirectional stream, the unavailable direction is considered closed from the start. The available direction closes as follows.
+
+#### Client-initiated unidirectional stream
+
+* The sending direction is unavailable and considered closed from the start.
+* The receiving direction closes when stream `receive` returns `webtransport.data.received` with `receiving_ended: True` or `webtransport.stream.disconnect`.
+* The receiving direction also closes when stream `send` accepts `webtransport.stream.close` or `webtransport.stream.stop_receive`. These events are equivalent for this stream, as described in [Events allowed for each stream direction](#events-allowed-for-each-stream-direction).
+
+#### Server-initiated unidirectional stream
+
+* The receiving direction is unavailable and considered closed from the start.
+* The sending direction closes when stream `receive` returns `webtransport.stream.sending_stopped` or `webtransport.stream.disconnect`. These events are equivalent for this stream, as described in [Events allowed for each stream direction](#events-allowed-for-each-stream-direction).
+* The sending direction also closes when stream `send` accepts `webtransport.data.send` with `sending_ended: True` or `webtransport.stream.close`.
+
+On a bidirectional stream, the receiving and sending directions close independently:
+
+* The receiving direction closes when stream `receive` returns `webtransport.data.received` with `receiving_ended: True`, or stream `send` accepts `webtransport.stream.stop_receive`.
+* The sending direction closes when stream `send` accepts `webtransport.data.send` with `sending_ended: True`, or stream `receive` returns `webtransport.stream.sending_stopped`.
+* `webtransport.stream.disconnect` returned by stream `receive` and `webtransport.stream.close` accepted by stream `send` close both directions.
+
+After a direction closes, its callable must reject further data events for that direction. It may continue handling its other allowed events while the opposite direction is open. Passing or returning another data event after that direction has ended is an error.
+
+The stream is considered closed when both directions are closed. The server may then remove the stream `receive` and `send` callables. If stream `send` is called after the stream is closed, raising an `OSError` subclass is recommended but not required. The server should catch this error and should not log it as an error if raised.
 
 Errors raised by a stream receiver or sender are specific to that stream. Stream handlers run within the task used for the `RCPApplication` session, so an unhandled stream error can propagate to the application task. A server may mistake it for a session-level error and end the task, which can close the entire WebTransport session. Applications should catch stream operation errors at the stream handler boundary and handle them without letting them escape into the session task.
 

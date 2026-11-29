@@ -2,10 +2,16 @@
 
 ## Current changes
 
-### Changed
+### Added
 
 - Added a WebTransport callable layout documenting the stream and datagram receive/send callable signatures and their event types.
+
+### Changed
+
 - Clarified that the WebTransport `:protocol` token depends on the draft version implemented (for example, `webtransport` or `webtransport-h3`), since the RCP WebTransport interface is not tied to a specific draft version.
+- Documented when each direction of a WebTransport stream closes, when the stream as a whole is considered closed, and the recommended `OSError` behavior when its `send` is called afterward.
+- Clarified the allowed receive and send events by stream direction.
+- Removed the stale comment marking the WebTransport scope type as reserved for a future version.
 
 ## 2.0.8
 
