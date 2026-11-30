@@ -40,3 +40,9 @@ The RCP protocol version is separate from the Python package version.
 To learn more about `rcp`, please [read the documentation](https://rcp.readthedocs.io/).
 
 RCP is licensed under the [MIT License](LICENSE).
+
+RCP draws on application interface and lifecycle conventions established by
+[ASGI](https://asgi.readthedocs.io/), while extending them for an HTTP/3-first
+protocol and WebTransport. RCP is an independent project and is not affiliated
+with or endorsed by the ASGI project or its maintainers. Read the
+[acknowledgments](docs/acknowledgments.md) for details.

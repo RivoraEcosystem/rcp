@@ -5,6 +5,7 @@
 ### Added
 
 - Added a WebTransport callable layout documenting the stream and datagram receive/send callable signatures and their event types.
+- Added an acknowledgments page describing ASGI's influence on RCP's application interface and the projects' independent status.
 
 ### Changed
 
