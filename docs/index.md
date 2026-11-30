@@ -84,6 +84,10 @@ webtransport.close / webtransport.disconnect
 
 The server is responsible for translating between HTTP/3 (or WebTransport) and the RCP interface.
 
+RCP uses familiar conventions from the ASGI ecosystem while remaining an
+independent specification. See [Acknowledgments](acknowledgments.md) for details
+on that relationship.
+
 ---
 
 ## Design Goals
@@ -128,4 +132,5 @@ server
 protocol
 changelog
 license
+acknowledgments
 ```
