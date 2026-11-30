@@ -1,6 +1,6 @@
 # Changelog
 
-## Current changes
+## 2.0.10
 
 ### Added
 
@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Bumped the package metadata and internal package version to `2.0.10`.
 - Clarified that the WebTransport `:protocol` token depends on the draft version implemented (for example, `webtransport` or `webtransport-h3`), since the RCP WebTransport interface is not tied to a specific draft version.
 - Documented when each direction of a WebTransport stream closes, when the stream as a whole is considered closed, and the recommended `OSError` behavior when its `send` is called afterward.
 - Clarified that applications should handle WebTransport stream errors at the stream handler boundary to prevent them from ending the session.

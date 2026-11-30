@@ -95,7 +95,7 @@ For example:
 
 ```text
 RCP protocol version: 1.0 / 2.0
-Python package release: 2.0.8
+Python package release: 2.0.10
 ```
 
 ---
