@@ -34,8 +34,6 @@ from .rcp_interfaces import (
     RCPSendCallable,
     RCPSendEvent,
     Scope,
-    WebtransportReceiveEvent,
-    WebtransportSendEvent,
 )
 from .scheme import HTTPScheme
 from .scopes import HTTPScope, LifespanScope, WebTransportScope
@@ -45,12 +43,10 @@ from .types import (
     HTTPVersions,
     LifespanEventType,
     ScopeType,
-    WebTransportBidirectionalStreamEventType,
     WebTransportConnectionEventType,
     WebTransportDataEventType,
     WebTransportDatagramEventType,
     WebTransportStreamTerminationEventType,
-    WebTransportUnidirectionalStreamEventType,
 )
 from .webtransport.webtransport_datagram_utils import (
     WebTransportDatagramReceiveCallable,
@@ -59,10 +55,6 @@ from .webtransport.webtransport_datagram_utils import (
     WebTransportDatagramSendEvents,
 )
 from .webtransport.webtransport_event import (
-    WebTransportClientBidirectionalStreamStarted,
-    WebTransportClientUnidirectionalStreamStarted,
-    WebTransportCreateServerBidirectionalStream,
-    WebTransportCreateServerUnidirectionalStream,
     WebTransportDatagramReceived,
     WebTransportDatagramSend,
     WebTransportDataReceived,
@@ -124,12 +116,7 @@ __all__ = [
     "RequestMethod",
     "Scope",
     "ScopeType",
-    "WebTransportBidirectionalStreamEventType",
-    "WebTransportClientBidirectionalStreamStarted",
-    "WebTransportClientUnidirectionalStreamStarted",
     "WebTransportConnectionEventType",
-    "WebTransportCreateServerBidirectionalStream",
-    "WebTransportCreateServerUnidirectionalStream",
     "WebTransportDataEventType",
     "WebTransportDataReceived",
     "WebTransportDataSend",
@@ -147,7 +134,6 @@ __all__ = [
     "WebTransportSessionReject",
     "WebTransportStreamClose",
     "WebTransportStreamDisconnected",
-    "WebTransportStreamReadEvent",
     "WebTransportStreamReceiveCallable",
     "WebTransportStreamReceiveEvents",
     "WebTransportStreamSendCallable",
@@ -155,10 +141,6 @@ __all__ = [
     "WebTransportStreamSendingStopped",
     "WebTransportStreamStopReceive",
     "WebTransportStreamTerminationEventType",
-    "WebTransportStreamWriteEvent",
-    "WebTransportUnidirectionalStreamEventType",
-    "WebtransportReceiveEvent",
-    "WebtransportSendEvent",
 ]
 
 __version__ = "2.0.10"

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Split WebTransport documentation into separate session and stream pages, with each WebTransport event documented individually.
+- Documented that each stream, whether client- or server-initiated, runs in a new application task using the ordinary RCP `receive()` and `send()` callables with a stream scope.
+- Documented stream-to-session linking through the matching `session_id`, stream scope validation for `client_initiated` and `token_id`, and the default bidirectional behavior when `unidirectional` is omitted.
+- Documented `WebTransportCreateServerStream` token correlation and server-initiated stream scope requirements; removed descriptions of nonexistent per-direction client/server stream events and returned stream callables.
+- Retained and moved the WebTransport stream closure rules to the dedicated stream page.
+- Expanded the session scope field reference and clarified application-owned `token_id` uniqueness, disconnect signaling, and session versus stream task failure behavior.
+- Added a shared error handling page for sends after closure and linked it from application, server, and WebTransport guidance.
+
+### Removed
+
+- Removed documentation for the former separate client and server unidirectional/bidirectional stream-start events, including `webtransport.unidirectional.client`, `webtransport.bidirectional.client`, `webtransport.unidirectional.server`, and `webtransport.bidirectional.server`. Server stream creation is now documented through the single `WebTransportCreateServerStream` event (`webtransport.stream`).
+- Removed the former model in which the WebTransport session task handled all stream activity and received or returned stream receiver/sender callables. Each WebTransport stream now has its own application task and `WebTransportStreamScope`, with stream events handled by that task's `receive()` and `send()`.
+
 ## 2.0.10
 
 ### Added

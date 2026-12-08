@@ -19,7 +19,7 @@ An RCP server must:
 13. Invoke the RCP application using the asynchronous application contract.
 14. Deliver request body data through `http.request` events.
 15. Deliver `http.disconnect` when an HTTP stream closes, including returning it to a pending `receive()` call.
-16. Raise an exception if the application calls `send()` after the HTTP stream closes; an `OSError` subclass is recommended but not required. Catch such exceptions without logging them as errors.
+16. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior when the application calls `send()` after the HTTP stream closes.
 17. Validate application response events.
 18. Translate response events into HTTP/3 operations.
 19. Prevent invalid pseudo-headers from being transmitted as ordinary headers.
@@ -39,18 +39,18 @@ A server that implements RCP 2.0 WebTransport must additionally:
 6. Wait for `webtransport.accept` or `webtransport.reject` before completing or refusing the handshake.
 7. Continue delivering available events through `receive()` and available datagrams through the datagram receive callable before acceptance; if the session closes while `receive()` is waiting, deliver `webtransport.disconnect`.
 8. Before acceptance, accept only `webtransport.accept` or `webtransport.reject` through `send()`. Raise an error for other events, a second accept, or any event sent after rejection.
-9. Permit stream receiver callables to be used before acceptance and deliver available events. Reject stream sender calls until acceptance. Apply the same lifecycle restrictions as `receive()` and `send()` while respecting each stream direction's allowed event types.
+9. Start a separate WebTransport stream application task for every client- or server-initiated WebTransport stream. Provide the stream task with a `WebTransportStreamScope` and its stream events through that task's ordinary `receive()` and `send()` callables.
 10. Provide `scope["datagram_callables"]` only when datagrams are supported. When `WEBTRANSPORT_EXTENSION` is used, include the tuple exactly when `features["datagrams"]` is `True`; if the feature is `False` or missing, omit it. Raise an error if the field and advertised feature disagree.
 11. Deliver available datagrams through the datagram receive callable whenever it is awaited, including before session acceptance. Return only `webtransport.datagram.received` from that callable.
 12. Accept only `webtransport.datagram.send` on the datagram send callable; raise an error if it is used before session acceptance.
-13. Deliver client-initiated streams through `webtransport.unidirectional.client` and `webtransport.bidirectional.client`.
-14. Provide receiver and sender callables for every WebTransport stream on top of its own stream handling.
-15. Start a unidirectional stream when `webtransport.unidirectional.server` is sent and return its `(receiver, sender)` tuple from `send`.
-16. Start a bidirectional stream when `webtransport.bidirectional.server` is sent and return its `(receiver, sender)` callable tuple from `send`.
-17. Close stream receiver and sender callables when the client disconnects, the stream ends or is reset, or the session ends.
-18. Emit `WebTransportDataReceived` only from receiver callables and accept `WebTransportDataSend` only on sender callables.
+13. For each WebTransport stream, set `session_id` to the parent WebTransport session's value, set `client_initiated` to reflect who initiated it, and treat an absent `unidirectional` field as false.
+14. For a server-initiated WebTransport stream, require `token_id` in its scope and copy the exact value from the `webtransport.stream` event that requested it. The application owns token uniqueness.
+15. Start a server-initiated WebTransport stream when the session application sends `webtransport.stream`; set the stream scope's `unidirectional` field to true when requested. The event send returns `None`.
+16. Return WebTransport stream data and termination events through the stream task's `receive()` and accept stream data and control events through its `send()`, enforcing the allowed events for its direction.
+17. On WebTransport stream disconnect, deliver `webtransport.stream.disconnect` through that WebTransport stream task's `receive()` as the normal disconnect signal.
+18. When the WebTransport session closes, close all associated WebTransport streams and deliver the corresponding disconnect event to each stream task instead of arbitrarily cancelling those tasks.
 19. Translate `webtransport.close` into session closure and deliver client-side termination through `webtransport.disconnect`.
-20. Raise an exception if the application calls `send()`, the datagram send callable, or a stream sender after the client disconnects or the session closes; an `OSError` subclass is recommended but not required. Catch such exceptions without logging them as errors.
+20. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior when the application sends after a WebTransport session disconnects or a WebTransport stream closes.
 21. Avoid arbitrary application-task cancellation as a normal session termination mechanism.
 22. Validate all WebTransport events sent by the application and reject events that are invalid for the session state.
 

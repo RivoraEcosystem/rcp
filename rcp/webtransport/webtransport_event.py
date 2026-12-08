@@ -1,23 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from ..types import (
-    WebTransportBidirectionalStreamEventType,
     WebTransportConnectionEventType,
     WebTransportDataEventType,
     WebTransportDatagramEventType,
+    WebTransportStreamEventType,
     WebTransportStreamTerminationEventType,
-    WebTransportUnidirectionalStreamEventType,
 )
-
-if TYPE_CHECKING:
-    from .webtransport_stream_utils import (
-        WebTransportStreamReceiveCallable,
-        WebTransportStreamSendCallable,
-    )
-
 
 Headers = Iterable[tuple[bytes, bytes]]
 
@@ -55,50 +47,19 @@ class WebTransportSessionDisconnect(TypedDict):
     reason: NotRequired[str | None]
 
 
-# WebTransport unidirectional stream events
+# WebTransport stream events
 
 
-class WebTransportClientUnidirectionalStreamStarted(TypedDict):
-    """Fires when a client-initiated unidirectional stream starts.
+class WebTransportCreateServerStream(TypedDict):
+    """Requests the creation of a server-initiated unidirectional or bidirectional stream
+    server starts a new stream and application task providing token_id in scope.
 
-    Provides a receiver and sender for receiving data in events from the client.
+    set unidirectional to true when stream is unidirectional missing should be treated as false
     """
 
-    type: Literal[WebTransportUnidirectionalStreamEventType.CLIENT]
-    receiver: WebTransportStreamReceiveCallable
-    sender: WebTransportStreamSendCallable
-
-
-class WebTransportCreateServerUnidirectionalStream(TypedDict):
-    """Requests the creation of a server-initiated unidirectional
-    stream and provides a (receiver,sender) tuple for sending data in events to the client
-    without requiring a client request.
-    """
-
-    type: Literal[WebTransportUnidirectionalStreamEventType.SERVER]
-
-
-# WebTransport bidirectional stream events
-
-
-class WebTransportClientBidirectionalStreamStarted(TypedDict):
-    """Fires when a client-initiated bidirectional stream starts.
-
-    Provides a receiver and a sender for receiving and sending data in events.
-    """
-
-    type: Literal[WebTransportBidirectionalStreamEventType.CLIENT]
-    receiver: WebTransportStreamReceiveCallable
-    sender: WebTransportStreamSendCallable
-
-
-class WebTransportCreateServerBidirectionalStream(TypedDict):
-    """Requests the creation of a server-initiated bidirectional
-    stream and provides a (receiver,sender) tuple for receiving and
-    sending data in events.
-    """
-
-    type: Literal[WebTransportBidirectionalStreamEventType.SERVER]
+    type: Literal[WebTransportStreamEventType.STREAM]
+    unidirectional: NotRequired[bool]
+    token_id: int
 
 
 # WebTransport datagram events

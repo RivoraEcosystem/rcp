@@ -142,7 +142,7 @@ The termination of one HTTP/3 stream must not terminate unrelated HTTP/3 streams
 
 This allows multiple HTTP requests to be processed concurrently over the same QUIC connection while keeping their RCP state independent.
 
-The same isolation applies to WebTransport: each WebTransport session has its own scope, and events, streams, and state from one session must never be delivered to another. See [WebTransport Session Isolation](webtransport.md#webtransport-session-isolation).
+The same isolation applies to WebTransport: each WebTransport session has its own scope, and events, WebTransport streams, and state from one WebTransport session must never be delivered to another. See [WebTransport session scopes](webtransport.md#webtransport-session-scope).
 
 ---
 

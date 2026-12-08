@@ -76,8 +76,8 @@ Application sends webtransport.accept (or webtransport.reject)
    ↓
 Server completes the WebTransport handshake
    ↓
-Datagrams and streams are exchanged through events,
-stream receiver and sender callables
+Datagrams use their scope-provided callables; each stream runs in a separate
+application task and exchanges stream events through its receive and send callables
    ↓
 webtransport.close / webtransport.disconnect
 ```
@@ -105,7 +105,7 @@ RCP is designed around the following goals:
 * HTTP/3 header and pseudo-header handling
 * Forward compatibility through HTTP extensions
 * WebTransport support (RCP 2.0): datagrams, unidirectional streams, and bidirectional streams
-* Server-provided stream receiver and sender callables
+* A separate application task and scope for each WebTransport stream
 
 ---
 
@@ -127,6 +127,8 @@ application
 scopes
 http3
 webtransport
+webtransport_stream
+errors
 lifespan
 server
 protocol

@@ -33,23 +33,17 @@ RCPApplication = Callable[
 where:
 
 ```python
-Scope = HTTPScope | LifespanScope | WebTransportScope
+Scope = HTTPScope | LifespanScope | WebTransportScope | WebTransportStreamScope
 
 RCPReceiveCallable = Callable[[], Awaitable[RCPReceiveEvent]]
 
 RCPSendCallable = Callable[
     [RCPSendEvent],
-    Awaitable[
-        None
-        | tuple[
-            WebTransportStreamReceiveCallable,
-            WebTransportStreamSendCallable,
-        ]
-    ],
+    Awaitable[None],
 ]
 ```
 
-`send` returns `None` for events that do not create a server-initiated stream. It returns a `(receiver, sender)` tuple of callables for every server-initiated stream.
+`send` returns `None` for WebTransport session events, including `webtransport.stream`. The server starts a separate stream application task for each stream; stream events use that task's ordinary `receive()` and `send()` callables.
 
 A complete application is therefore an awaitable callable receiving:
 
@@ -73,7 +67,7 @@ event = await receive()
 
 For HTTP connections, the application can receive request body events and disconnect events.
 
-For WebTransport sessions (RCP 2.0), the application can receive client-started streams and session disconnect events through `receive()`. Datagrams use the dedicated `datagram_callables` pair in `WebTransportScope`; they are not sent through `receive()` or `send()`.
+For WebTransport sessions (RCP 2.0), the session application's `receive()` receives session events such as `webtransport.disconnect`. Each WebTransport stream, whether client-initiated or server-initiated, runs in its own application task with a `WebTransportStreamScope`; that task receives stream events through its `receive()` and sends stream events through its `send()`. Datagrams use the dedicated `datagram_callables` pair in `WebTransportScope`; they are not sent through `receive()` or `send()`.
 
 The server must continue delivering available WebTransport receive events when the application calls `receive()`, including before the session is accepted. If the session closes while `receive()` is waiting, the server must return `webtransport.disconnect`.
 
@@ -89,9 +83,9 @@ await send(event)
 
 The server is responsible for validating and translating these events into the underlying HTTP/3, WebTransport, or lifecycle operation.
 
-For most events, `send` returns `None`. For events that create server-initiated WebTransport streams, `send` returns the stream sender and receiver, for bidirectional and unidirectional streams. See [Server-Initiated Streams](webtransport.md#server-initiated-streams).
+`send` returns `None`. To request a server-initiated WebTransport stream, the WebTransport session application sends `webtransport.stream`; the server starts a separate stream application task. See [WebTransportCreateServerStream](webtransport.md#webtransportcreateserverstream).
 
-For WebTransport, before acceptance the application may send only `webtransport.accept` or `webtransport.reject`; an accept may be sent only once. After rejection, the application must return. The server must reject invalid sends for the current session state. See [WebTransport session lifecycle](webtransport.md#webtransport-session-events) for the receive, send, and stream receiver/sender rules.
+For WebTransport, before acceptance the application may send only `webtransport.accept` or `webtransport.reject`; an accept may be sent only once. After rejection, the application must return. The server must reject invalid sends for the current WebTransport session state. See [WebTransport session lifecycle](webtransport.md#webtransport-session-lifecycle) and [WebTransport stream tasks](webtransport_stream.md#stream-tasks-and-events).
 
 ---
 
@@ -122,7 +116,7 @@ For a WebTransport session, the server signals termination by sending:
 
 The application should respond to these events and terminate its processing when appropriate.
 
-After a disconnect event has been delivered, the connection or session is closed. The application should stop sending events. If it continues to call `send()` after closure, the server must raise an exception. A subclass of `OSError` is recommended but not required. Applications should handle this exception, and servers must be prepared to catch it without logging it as an error.
+After a disconnect event has been delivered, the HTTP connection or WebTransport session is closed. The application should stop sending events. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior if it calls `send()` after closure.
 
 The server may use `reason` to provide additional disconnect information:
 
@@ -404,9 +398,8 @@ A WebTransport application (RCP 2.0) should additionally:
 * Send only `webtransport.accept` or `webtransport.reject` before acceptance; accept once, and return after rejection.
 * Handle `webtransport.disconnect` and stop processing the session.
 * Handle server errors from sending or writing after the connection or session has closed.
-* Use the stream receiver and sender callables provided by the server.
-* Use the `(receiver, sender)` tuple returned by `send` when creating any server-initiated stream.
-* Only send events in sender and accept events from receiver that are allowed in current stream direction.
-* Follow the stream receiver and sender lifecycle rules when finished with each direction.
+* Handle each stream in its own application task using the stream scope and that task's `receive()` and `send()` callables.
+* Send only stream events and receive only stream events allowed for the current stream direction.
+* Follow the stream lifecycle rules when finishing each direction.
 * Check `scope["extensions"]["webtransport"]` when running on a non-RCP server.
 

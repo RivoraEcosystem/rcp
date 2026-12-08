@@ -53,8 +53,21 @@ class WebTransportScope(TypedDict):
     headers: Headers
     client: tuple[str, int] | None
     server: tuple[str, int | None] | None
+    session_id: int
     state: NotRequired[dict[str, Any]]
     extensions: NotRequired[dict[str, dict[object, object]]]
     datagram_callables: NotRequired[
         tuple[WebTransportDatagramReceiveCallable, WebTransportDatagramSendCallable]
     ]
+
+
+class WebTransportStreamScope(TypedDict):
+    type: Literal[ScopeType.WEBTRANSPORT_STREAM]
+    rcp: RCP
+    http_version: Literal[HTTPVersions.HTTP3]
+    session_id: int
+    unidirectional: NotRequired[bool]
+    client_initiated: bool
+    token_id: NotRequired[int]
+    state: NotRequired[dict[str, Any]]
+    extensions: NotRequired[dict[str, dict[object, object]]]

@@ -5,7 +5,8 @@ from enum import StrEnum
 class ScopeType(StrEnum):
     HTTP = "http"
     LIFESPAN = "lifespan"
-    WEBTRANSPORT = "webtransport"
+    WEBTRANSPORT = "webtransport-session"
+    WEBTRANSPORT_STREAM = "webtransport-stream"
 
 
 # HTTP events sent after the HTTP scope is created.
@@ -40,22 +41,9 @@ class WebTransportConnectionEventType(StrEnum):
     DISCONNECT = "webtransport.disconnect"
 
 
-# Webtransport unidirectional stream events
-class WebTransportUnidirectionalStreamEventType(StrEnum):
-    CLIENT = "webtransport.unidirectional.client"  # client side unidirectional stream started
-    SERVER = (
-        "webtransport.unidirectional.server"  # create server side unidirectional stream
-    )
-
-
 # Webtransport bidirectional stream events
-class WebTransportBidirectionalStreamEventType(StrEnum):
-    CLIENT = (
-        "webtransport.bidirectional.client"  # client side bidirectional stream started
-    )
-    SERVER = (
-        "webtransport.bidirectional.server"  # create server side bidirectional stream
-    )
+class WebTransportStreamEventType(StrEnum):
+    STREAM = "webtransport.stream"
 
 
 # Webtransport Datagram events
