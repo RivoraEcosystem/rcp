@@ -29,7 +29,7 @@ class WebTransportStreamScope(TypedDict):
 | `state` | optional mapping | Application state for the WebTransport stream task. |
 | `extensions` | optional mapping | Server extension data. |
 
-### `client_initiated` and `token_id` validation
+## `client_initiated` and `token_id` validation
 
 When `client_initiated` is false, `token_id` must be present and contain an `int`. Its absence is an error. When `client_initiated` is true, `token_id` must be absent; its presence is an error.
 
