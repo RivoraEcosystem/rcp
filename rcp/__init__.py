@@ -46,6 +46,7 @@ from .types import (
     WebTransportConnectionEventType,
     WebTransportDataEventType,
     WebTransportDatagramEventType,
+    WebTransportStreamEventType,
     WebTransportStreamTerminationEventType,
 )
 from .webtransport.webtransport_datagram_utils import (
@@ -55,6 +56,7 @@ from .webtransport.webtransport_datagram_utils import (
     WebTransportDatagramSendEvents,
 )
 from .webtransport.webtransport_event import (
+    WebTransportCreateServerStream,
     WebTransportDatagramReceived,
     WebTransportDatagramSend,
     WebTransportDataReceived,
@@ -117,6 +119,7 @@ __all__ = [
     "Scope",
     "ScopeType",
     "WebTransportConnectionEventType",
+    "WebTransportCreateServerStream",
     "WebTransportDataEventType",
     "WebTransportDataReceived",
     "WebTransportDataSend",
@@ -134,6 +137,7 @@ __all__ = [
     "WebTransportSessionReject",
     "WebTransportStreamClose",
     "WebTransportStreamDisconnected",
+    "WebTransportStreamEventType",
     "WebTransportStreamReceiveCallable",
     "WebTransportStreamReceiveEvents",
     "WebTransportStreamSendCallable",
