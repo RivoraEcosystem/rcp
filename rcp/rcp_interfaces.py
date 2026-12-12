@@ -16,23 +16,25 @@ from .lifespan.events import (
     LifespanStartupEvent,
     LifespanStartupFailedEvent,
 )
-from .scopes import HTTPScope, LifespanScope, WebTransportScope
+from .scopes import (
+    HTTPScope,
+    LifespanScope,
+    WebTransportScope,
+    WebTransportStreamScope,
+)
 from .webtransport.webtransport_event import (
-    WebTransportClientBidirectionalStreamStarted,
-    WebTransportClientUnidirectionalStreamStarted,
-    WebTransportCreateServerBidirectionalStream,
-    WebTransportCreateServerUnidirectionalStream,
+    WebTransportCreateServerStream,
     WebTransportSessionAccept,
     WebTransportSessionClose,
     WebTransportSessionDisconnect,
     WebTransportSessionReject,
 )
 from .webtransport.webtransport_stream_utils import (
-    WebTransportStreamReceiveCallable,
-    WebTransportStreamSendCallable,
+    WebTransportStreamReceiveEvents,
+    WebTransportStreamSendEvents,
 )
 
-Scope = HTTPScope | LifespanScope | WebTransportScope
+Scope = HTTPScope | LifespanScope | WebTransportScope | WebTransportStreamScope
 
 LifespanReceiveEvents = LifespanStartupEvent | LifespanShutdownEvent
 
@@ -53,30 +55,30 @@ HTTPSendEvents = (
     | HTTPResponseDebugEvent
 )
 
-WebtransportReceiveEvent = (
-    WebTransportClientBidirectionalStreamStarted
-    | WebTransportClientUnidirectionalStreamStarted
-    | WebTransportSessionDisconnect
-)
+WebtransportSessionReceiveEvent = WebTransportSessionDisconnect
 
-WebtransportSendEvent = (
-    WebTransportCreateServerBidirectionalStream
-    | WebTransportCreateServerUnidirectionalStream
-    | WebTransportSessionClose
+WebtransportSessionSendEvent = (
+    WebTransportSessionClose
     | WebTransportSessionReject
     | WebTransportSessionAccept
+    | WebTransportCreateServerStream
 )
 
-RCPReceiveEvent = HTTPReceiveEvents | LifespanReceiveEvents | WebtransportReceiveEvent
+RCPReceiveEvent = (
+    HTTPReceiveEvents
+    | LifespanReceiveEvents
+    | WebtransportSessionReceiveEvent
+    | WebTransportStreamReceiveEvents
+)
 
-RCPSendEvent = HTTPSendEvents | LifespanSendEvents | WebtransportSendEvent
+RCPSendEvent = (
+    HTTPSendEvents
+    | LifespanSendEvents
+    | WebtransportSessionSendEvent
+    | WebTransportStreamSendEvents
+)
 
 RCPReceiveCallable = Callable[[], Awaitable[RCPReceiveEvent]]
-RCPSendCallable = Callable[
-    [RCPSendEvent],
-    Awaitable[
-        None | tuple[WebTransportStreamReceiveCallable, WebTransportStreamSendCallable]
-    ],
-]
+RCPSendCallable = Callable[[RCPSendEvent], Awaitable[None]]
 
 RCPApplication = Callable[[Scope, RCPReceiveCallable, RCPSendCallable], Awaitable[None]]

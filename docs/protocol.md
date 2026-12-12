@@ -128,7 +128,7 @@ RCP 2.0 includes everything in RCP 1.0 and adds WebTransport:
 * WebTransport datagrams
 * Client-initiated and server-initiated unidirectional streams
 * Client-initiated and server-initiated bidirectional streams
-* Server-provided stream receiver and sender callables
+* A separate application task and scope for each WebTransport stream
 * `is_closed` stream state tracking
 * The `WEBTRANSPORT_EXTENSION` for non-RCP servers
 
