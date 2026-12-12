@@ -78,7 +78,7 @@ The application sends this event once to accept the WebTransport session and com
 | `type` | literal | Yes | `webtransport.accept`. |
 | `headers` | headers | No | Optional response headers, subject to [Response Header Validation](http3.md#response-header-validation). |
 
-Before acceptance, the application may send only `webtransport.accept` or `webtransport.reject`. A second accept is an error.
+Before acceptance, `webtransport.accept` and `webtransport.reject` are handled immediately. Any other event passed to the WebTransport session application's `send()` must remain pending until the WebTransport session is accepted; the server must not process it before acceptance. If the WebTransport session is rejected instead, the pending send must fail as an operation on a closed session. See [Errors after closure](errors.md#send-after-closure) for the recommended exception behavior. A second accept is an error.
 
 ### `WebTransportSessionReject`
 
@@ -93,7 +93,7 @@ The application sends this event to reject the WebTransport session before it is
 | `type` | literal | Yes | `webtransport.reject`. |
 | `status` | `int` | Yes | HTTP status returned for the rejected request. |
 
-After rejection, the application must return. No WebTransport session is established and no further events may be exchanged; sending another event is an error.
+After rejection, the WebTransport session application must return. No WebTransport session is established. Any pending or subsequent non-rejection send operation must fail as an operation on a closed session; see [Errors after closure](errors.md#send-after-closure). The server must not process those events.
 
 ### `WebTransportSessionClose`
 
@@ -129,7 +129,7 @@ Applications generate a unique `token_id` for each request so they can associate
 
 ### `WebTransportSessionDisconnect`
 
-The server returns this event through the WebTransport session application's `receive()` when the client disconnects or the WebTransport session otherwise terminates.
+The server returns this event through the WebTransport session application's `receive()` when the client disconnects or the WebTransport session otherwise terminates, including when the application rejects the handshake while a `receive()` call is waiting.
 
 ```python
 {"type": "webtransport.disconnect", "code": 0, "reason": "Client closed the session"}
@@ -138,7 +138,7 @@ The server returns this event through the WebTransport session application's `re
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `type` | literal | Yes | `webtransport.disconnect`. |
-| `code` | `int` | Yes | Close code associated with the disconnect. |
+| `code` | `int` | Yes | Error or close code associated with the disconnect. When the handshake is rejected, this carries the server's appropriate rejection termination code. |
 | `reason` | `str \| None` | No | Optional disconnect reason. |
 
 Whenever a WebTransport session closes, the server must deliver this event. If the WebTransport session application is waiting in `receive()`, that call must return it. The application must perform any required cleanup and then return. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior when sending after disconnect.
@@ -179,17 +179,21 @@ The application passes this event to the datagram send callable to send a datagr
 | `type` | literal | Yes | `webtransport.datagram.send`. |
 | `data` | `bytes` | Yes | Datagram payload. |
 
-The receive callable takes no arguments, returns only `WebTransportDatagramReceived`, and must deliver available datagrams even before acceptance. The send callable accepts only `WebTransportDatagramSend`, returns `None`, and must reject sends before acceptance. After disconnect or rejection, datagram operations must stop. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior when sending a datagram after disconnect.
+The receive callable takes no arguments and returns only `WebTransportDatagramReceived`. Before the WebTransport session is accepted, it must hold received datagrams and must not return them to the application. Once the WebTransport session is accepted, it returns queued datagrams as they become available. The send callable accepts only `WebTransportDatagramSend` and returns `None`; datagram send operations made before acceptance must remain pending until acceptance and must not be processed earlier. If the WebTransport session is rejected, pending datagram sends must fail as operations on a closed session; see [Errors after closure](errors.md#send-after-closure) for the recommended exception behavior. After disconnect or rejection, datagram operations must stop.
 
 The server includes `datagram_callables` only when it supports datagrams. When using `WEBTRANSPORT_EXTENSION`, the pair must be present exactly when `features["datagrams"]` is true; it must be absent when false or missing. Missing extension feature flags mean false. An application must not use unadvertised features. If an unsupported datagram send is attempted, the server must raise an error, close the session, and close its streams.
 
 ## WebTransport session lifecycle
 
-The WebTransport session application may call `receive()` and datagram receive before acceptance. The server must continue delivering available WebTransport session events and datagrams. Before acceptance, only accept or reject may be sent, and datagram sends must fail. After rejection, the application must return.
+The WebTransport session application may call `receive()` and datagram receive before acceptance, but neither callable may return normal receive events or datagrams before acceptance. The server must hold available WebTransport session receive events and incoming datagrams until the WebTransport session is accepted. If the application rejects the handshake while the WebTransport session `receive()` is waiting, the server must wake that call by returning `webtransport.disconnect` with the appropriate rejection termination code in its `code` field. Before acceptance, `"webtransport.accept"` and `"webtransport.reject"` are handled immediately; all other WebTransport session send events and datagram send operations remain pending until acceptance and must not be processed earlier. If the WebTransport session is rejected, those pending send operations must fail as operations on a closed session; see [Errors after closure](errors.md#send-after-closure). The server must not run any WebTransport stream application task for the WebTransport session until the session is accepted; it must hold pending WebTransport streams until acceptance. If the WebTransport session is rejected, the server must terminate all pending WebTransport streams and must not start their application tasks. After rejection, the WebTransport session application must perform cleanup and return when it receives `webtransport.disconnect`.
 
-The WebTransport session application's `receive()`, `send()`, datagram receive, and datagram send callables run as part of the WebTransport session task. If an error from one of these operations escapes the application, or the WebTransport session application returns, the WebTransport session ends and the server must close all WebTransport streams associated with that WebTransport session.
+## WebTransport session termination and shutdown
 
-A WebTransport stream task has its own error lifecycle: an error in that task closes that WebTransport stream while the WebTransport session and sibling WebTransport streams continue. For normal disconnect signaling, the server must deliver `webtransport.disconnect` through the WebTransport session application's `receive()` and `webtransport.stream.disconnect` through each affected WebTransport stream task's `receive()`, rather than cancelling those application tasks. After performing cleanup, the application must return when it receives the disconnect event for its WebTransport session or WebTransport stream.
+When the HTTP/3 Extended CONNECT stream for an accepted WebTransport session is terminated by any defined HTTP/3 or WebTransport stream termination, the server must close that WebTransport session and terminate all WebTransport streams associated with it.
+
+An error occurring in the WebTransport session's `receive()` or `send()` callable, or in either datagram callable, must also cause the server to terminate the entire WebTransport session and all its associated WebTransport streams. A WebTransport stream task error, by contrast, terminates only that WebTransport stream and does not by itself terminate the WebTransport session or its sibling WebTransport streams.
+
+To signal session shutdown, the server must deliver `webtransport.disconnect` through the WebTransport session application's `receive()`. It must terminate each associated WebTransport stream and deliver `webtransport.stream.disconnect` through that WebTransport stream task's `receive()`. The server must not cancel or otherwise terminate the WebTransport session or WebTransport stream application tasks as the shutdown mechanism. This lets each application task perform its cleanup. After completing session shutdown, the WebTransport session application must return; after completing stream cleanup, each WebTransport stream application must return.
 
 ## WebTransport extension
 

@@ -34,9 +34,11 @@ from .rcp_interfaces import (
     RCPSendCallable,
     RCPSendEvent,
     Scope,
+    WebtransportSessionReceiveEvent,
+    WebtransportSessionSendEvent,
 )
 from .scheme import HTTPScheme
-from .scopes import HTTPScope, LifespanScope, WebTransportScope
+from .scopes import HTTPScope, LifespanScope, WebTransportScope, WebTransportStreamScope
 from .types import (
     HTTPConnectionEventType,
     HTTPResponseEventType,
@@ -140,11 +142,15 @@ __all__ = [
     "WebTransportStreamEventType",
     "WebTransportStreamReceiveCallable",
     "WebTransportStreamReceiveEvents",
+    "WebTransportStreamScope",
     "WebTransportStreamSendCallable",
     "WebTransportStreamSendEvents",
     "WebTransportStreamSendingStopped",
     "WebTransportStreamStopReceive",
     "WebTransportStreamTerminationEventType",
+    "WebtransportSessionReceiveEvent",
+    "WebtransportSessionSendEvent",
+    "__version__",
 ]
 
 __version__ = "2.0.10"

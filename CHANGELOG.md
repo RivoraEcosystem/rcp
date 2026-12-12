@@ -11,6 +11,10 @@
 - Retained and moved the WebTransport stream closure rules to the dedicated stream page.
 - Expanded the session scope field reference and clarified application-owned `token_id` uniqueness, disconnect signaling, and session versus stream task failure behavior.
 - Added a shared error handling page for sends after closure and linked it from application, server, and WebTransport guidance.
+- Clarified that WebTransport stream application tasks run only after their parent WebTransport session is accepted, and that rejecting a session terminates its pending streams without starting their tasks.
+- Clarified that datagram receive holds incoming datagrams until WebTransport session acceptance, and WebTransport session and datagram sends wait for acceptance or fail as closed-session operations if the session is rejected.
+- Clarified that session and datagram receive callables do not return ordinary events before acceptance, and a waiting session `receive()` gets a `webtransport.disconnect` with the rejection termination code when the handshake is rejected.
+- Added a dedicated WebTransport session termination and shutdown section covering HTTP/3 CONNECT stream termination, callable errors, stream termination, disconnect delivery, and application cleanup.
 
 ### Removed
 

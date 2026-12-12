@@ -37,11 +37,11 @@ For WebTransport streams requested by the application through `WebTransportCreat
 
 ## Stream tasks and events
 
-The server starts a new application task for every WebTransport stream, whether the client or server initiated it. The WebTransport stream task receives a `WebTransportStreamScope` and uses the ordinary RCP `receive()` and `send()` callables for that WebTransport stream. WebTransport stream receive events are returned by that task's `receive()`; WebTransport stream send events are passed to that task's `send()`. These events belong to the WebTransport stream task and are not delivered through the parent WebTransport session task's `receive()`.
+After its parent WebTransport session is accepted, the server starts a new application task for each WebTransport stream, whether the client or server initiated it. Until acceptance, the server must hold pending WebTransport streams without running their application tasks. If the WebTransport session is rejected, the server terminates those pending streams and does not start their tasks. Each started WebTransport stream task receives a `WebTransportStreamScope` and uses the ordinary RCP `receive()` and `send()` callables for that WebTransport stream. WebTransport stream receive events are returned by that task's `receive()`; WebTransport stream send events are passed to that task's `send()`. These events belong to the WebTransport stream task and are not delivered through the parent WebTransport session task's `receive()`.
 
 A client-initiated WebTransport stream starts its own WebTransport stream task directly. To request a server-initiated WebTransport stream, the WebTransport session application sends `WebTransportCreateServerStream` (`webtransport.stream`). The server starts a WebTransport stream task and supplies its WebTransport stream scope.
 
-If a WebTransport stream task returns or ends with an error, the server closes that WebTransport stream; the WebTransport session and sibling WebTransport streams continue. Sending before WebTransport session acceptance is an error. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior when sending after a WebTransport session disconnect or WebTransport stream closure.
+If a WebTransport stream task returns or ends with an error, the server closes that WebTransport stream; the WebTransport session and sibling WebTransport streams continue. WebTransport stream tasks start only after the parent WebTransport session has been accepted. See [Errors after closure](errors.md#send-after-closure) for the recommended behavior when sending after a WebTransport session disconnect or WebTransport stream closure.
 
 ## Events
 

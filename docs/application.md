@@ -69,7 +69,7 @@ For HTTP connections, the application can receive request body events and discon
 
 For WebTransport sessions (RCP 2.0), the session application's `receive()` receives session events such as `webtransport.disconnect`. Each WebTransport stream, whether client-initiated or server-initiated, runs in its own application task with a `WebTransportStreamScope`; that task receives stream events through its `receive()` and sends stream events through its `send()`. Datagrams use the dedicated `datagram_callables` pair in `WebTransportScope`; they are not sent through `receive()` or `send()`.
 
-The server must continue delivering available WebTransport receive events when the application calls `receive()`, including before the session is accepted. If the session closes while `receive()` is waiting, the server must return `webtransport.disconnect`.
+Before the WebTransport session is accepted, its `receive()` and datagram receive callables must not return normal receive events or datagrams; the server holds them until acceptance. If the WebTransport session is rejected while its `receive()` is waiting, the server must return `webtransport.disconnect` with the appropriate rejection termination code in the event's `code` field.
 
 For lifespan, the application receives startup and shutdown events.
 
@@ -85,7 +85,7 @@ The server is responsible for validating and translating these events into the u
 
 `send` returns `None`. To request a server-initiated WebTransport stream, the WebTransport session application sends `webtransport.stream`; the server starts a separate stream application task. See [WebTransportCreateServerStream](webtransport.md#webtransportcreateserverstream).
 
-For WebTransport, before acceptance the application may send only `webtransport.accept` or `webtransport.reject`; an accept may be sent only once. After rejection, the application must return. The server must reject invalid sends for the current WebTransport session state. See [WebTransport session lifecycle](webtransport.md#webtransport-session-lifecycle) and [WebTransport stream tasks](webtransport_stream.md#stream-tasks-and-events).
+For WebTransport, before acceptance `webtransport.accept` and `webtransport.reject` are handled immediately; other WebTransport session send events and datagram send operations remain pending until acceptance. If the WebTransport session is rejected, those pending sends fail as operations on a closed session. The application must return after rejection. See [WebTransport session lifecycle](webtransport.md#webtransport-session-lifecycle), [WebTransport stream tasks](webtransport_stream.md#stream-tasks-and-events), and [Errors after closure](errors.md#send-after-closure).
 
 ---
 
@@ -395,7 +395,7 @@ An RCP application should:
 A WebTransport application (RCP 2.0) should additionally:
 
 * Only handle `webtransport` scopes when the RCP version is 2.0.
-* Send only `webtransport.accept` or `webtransport.reject` before acceptance; accept once, and return after rejection.
+* Before acceptance, send `webtransport.accept` or `webtransport.reject` immediately; expect other WebTransport session and datagram send operations to remain pending until acceptance, or to fail as closed-session operations if rejected. Accept once and return after rejection.
 * Handle `webtransport.disconnect` and stop processing the session.
 * Handle server errors from sending or writing after the connection or session has closed.
 * Handle each stream in its own application task using the stream scope and that task's `receive()` and `send()` callables.

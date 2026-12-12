@@ -16,7 +16,12 @@ from .lifespan.events import (
     LifespanStartupEvent,
     LifespanStartupFailedEvent,
 )
-from .scopes import HTTPScope, LifespanScope, WebTransportScope
+from .scopes import (
+    HTTPScope,
+    LifespanScope,
+    WebTransportScope,
+    WebTransportStreamScope,
+)
 from .webtransport.webtransport_event import (
     WebTransportCreateServerStream,
     WebTransportSessionAccept,
@@ -29,7 +34,7 @@ from .webtransport.webtransport_stream_utils import (
     WebTransportStreamSendEvents,
 )
 
-Scope = HTTPScope | LifespanScope | WebTransportScope
+Scope = HTTPScope | LifespanScope | WebTransportScope | WebTransportStreamScope
 
 LifespanReceiveEvents = LifespanStartupEvent | LifespanShutdownEvent
 
